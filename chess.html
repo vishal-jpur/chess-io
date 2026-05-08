@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retirement Benefits - Strategic Gaming Portal</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #121212;
+            color: #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 10px;
+        }
+
+        #auth-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .auth-card {
+            background: #1e1e1e;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid #333;
+        }
+
+        input {
+            padding: 12px;
+            font-size: 18px;
+            border-radius: 5px;
+            border: 1px solid #444;
+            background: #000;
+            color: white;
+            margin-bottom: 15px;
+            width: 80%;
+        }
+
+        .dashboard {
+            background: #1e1e1e;
+            width: 500px;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 15px 0;
+            display: flex;
+            justify-content: space-around;
+            border-bottom: 4px solid #2ecc71;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        .stat small { color: #888; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 1px; }
+        .stat span { display: block; font-size: 1.5rem; font-weight: bold; color: #2ecc71; }
+
+        #myBoard {
+            width: 450px;
+            border: 8px solid #2c3e50;
+            border-radius: 4px;
+        }
+
+        .controls { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 450px; }
+        
+        button {
+            padding: 12px;
+            cursor: pointer;
+            background: #2c3e50;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            transition: 0.3s;
+        }
+
+        button:hover { background: #34495e; border-color: #2ecc71; }
+        
+        .log-container {
+            margin-top: 20px;
+            width: 450px;
+            background: #1e1e1e;
+            padding: 10px;
+            border-radius: 5px;
+            height: 100px;
+            overflow-y: auto;
+            font-size: 0.8rem;
+            border: 1px solid #333;
+        }
+
+        .log-entry { border-bottom: 1px solid #333; padding: 5px 0; color: #aaa; }
+        .win-text { color: #2ecc71; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-overlay">
+        <div class="auth-card">
+            <h1 style="color:#2ecc71">Secure Login</h1>
+            <p>Please enter your Employee/Pensioner PIN</p>
+            <input type="password" id="pinInput" placeholder="Enter 5-digit PIN">
+            <br>
+            <button onclick="checkPin()" style="width: 85%; background: #2ecc71; color: black;">Verify Identity</button>
+            <p id="authError" style="color:red"></p>
+        </div>
+    </div>
+
+    <h2 style="margin-bottom: 5px;">Tournament Master Portal</h2>
+    <p style="margin-top: 0; color: #777; font-size: 0.9rem;">Daily Session: Active</p>
+
+    <div class="dashboard">
+        <div class="stat">
+            <small>Earnings Balance</small>
+            <span id="wallet">₹ 0.00</span>
+        </div>
+        <div class="stat">
+            <small>Current Mode</small>
+            <span id="currentLevel" style="color: #3498db;">Medium</span>
+        </div>
+    </div>
+
+    <div id="myBoard"></div>
+
+    <div class="controls">
+        <button onclick="setDifficulty('very_easy')">Level 1 (₹ 87)</button>
+        <button onclick="setDifficulty('easy')">Level 2 (₹ 114)</button>
+        <button onclick="setDifficulty('medium')">Level 3 (₹ 220)</button>
+        <button onclick="setDifficulty('hard')">Level 4 (₹ 300)</button>
+    </div>
+
+    <div class="log-container" id="log">
+        <div class="log-entry">System ready. Waiting for match start...</div>
+    </div>
+
+    <script>
+        let board = null;
+        let game = new Chess();
+        let wallet = 0;
+        let difficulty = 'medium';
+        const MAX_EARNINGS = 300;
+
+        function checkPin() {
+            if (document.getElementById('pinInput').value === '83924') {
+                document.getElementById('auth-overlay').style.display = 'none';
+                addLog("Session authenticated successfully.");
+            } else {
+                document.getElementById('authError').innerText = "Incorrect PIN.";
+            }
+        }
+
+        function addLog(msg, isWin = false) {
+            const log = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry' + (isWin ? ' win-text' : '');
+            entry.innerText = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            log.prepend(entry);
+        }
+
+        function setDifficulty(lvl) {
+            difficulty = lvl;
+            document.getElementById('currentLevel').innerText = lvl.toUpperCase();
+            addLog(`Switched to ${lvl} mode.`);
+            resetGame();
+        }
+
+        function onDragStart(source, piece) {
+            if (game.game_over()) return false;
+            if (piece.search(/^b/) !== -1) return false;
+        }
+
+        function getBestMove() {
+            let moves = game.moves();
+            // Hard AI prioritizes taking pieces and checkmating
+            let captures = moves.filter(m => m.includes('x'));
+            if (difficulty === 'hard' || difficulty === 'medium') {
+                let checkmates = moves.filter(m => m.includes('#'));
+                if (checkmates.length > 0) return checkmates[0];
+                if (captures.length > 0) return captures[Math.floor(Math.random() * captures.length)];
+            }
+            return moves[Math.floor(Math.random() * moves.length)];
+        }
+
+        function makeAiMove() {
+            if (game.game_over()) return checkGameOver();
+            
+            let move;
+            const moves = game.moves();
+            
+            if (difficulty === 'very_easy') move = moves[Math.floor(Math.random() * moves.length)];
+            else if (difficulty === 'easy') move = Math.random() > 0.7 ? getBestMove() : moves[Math.floor(Math.random() * moves.length)];
+            else move = getBestMove();
+
+            game.move(move);
+            board.position(game.fen());
+            checkGameOver();
+        }
+
+        function onDrop(source, target) {
+            let move = game.move({ from: source, to: target, promotion: 'q' });
+            if (move === null) return 'snapback';
+            window.setTimeout(makeAiMove, 500);
+        }
+
+        function checkGameOver() {
+            if (game.in_checkmate()) {
+                if (game.turn() === 'b') {
+                    const payout = { 'very_easy': 87, 'easy': 114, 'medium': 220, 'hard': 300 }[difficulty];
+                    updateWallet(payout);
+                } else {
+                    addLog("Match lost. No earnings credited.");
+                }
+            }
+        }
+
+        function updateWallet(amount) {
+            if (wallet >= MAX_EARNINGS) {
+                addLog("Daily cap of ₹300 reached.", true);
+                return;
+            }
+            let newAmount = Math.min(MAX_EARNINGS - wallet, amount);
+            wallet += newAmount;
+            document.getElementById('wallet').innerText = `₹ ${wallet}.00`;
+            addLog(`Victory! ₹${newAmount} credited to account.`, true);
+        }
+
+        function resetGame() {
+            game.reset();
+            board.start();
+        }
+
+        board = Chessboard('myBoard', {
+            draggable: true,
+            position: 'start',
+            onDragStart: onDragStart,
+            onDrop: onDrop,
+            onSnapEnd: () => board.position(game.fen()),
+            pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+        });
+    </script>
+</body>
+</html>
